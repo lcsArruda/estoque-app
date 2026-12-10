@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#b3261e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Estoque">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>Estoque Automação</title>
+</head>
+<body>
+  <header class="topbar">
+    <button id="btnVoltar" class="icon-btn" aria-label="Voltar" hidden>&#8592;</button>
+    <h1 id="titulo">Estoque</h1>
+  </header>
+
+  <main id="view"></main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <nav class="tabbar">
+    <a href="#/scan" data-tab="scan"><span>&#9638;</span>Escanear</a>
+    <a href="#/estoque" data-tab="estoque"><span>&#9776;</span>Estoque</a>
+    <a href="#/historico" data-tab="historico"><span>&#8645;</span>Histórico</a>
+    <a href="#/mais" data-tab="mais"><span>&#8943;</span>Mais</a>
+  </nav>
+
+  <script src="vendor/html5-qrcode.min.js"></script>
+  <script src="db.js"></script>
+  <script src="codes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
