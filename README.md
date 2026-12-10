@@ -3,9 +3,19 @@
 App web instalável para controle de estoque com leitura de código de barras/QR/DataMatrix pela câmera.
 Funciona offline; os dados ficam no celular (IndexedDB). Exporta CSV (abre no Excel) e backup JSON.
 
+Publicado em: https://lcsarruda.github.io/estoque-app/
+
+## Cadastro automático (CAT)
+- **QR da etiqueta nova** (`https://rok.auto/<CAT>?SN=...`): CAT e série saem direto do código.
+- **Etiqueta antiga** (código de barras ITF/UPC só com GTIN): o app abre a câmera em modo texto (OCR) e lê o "CAT ..." impresso.
+  Depois do 1º cadastro o GTIN fica vinculado ao produto: na próxima leitura abre direto.
+- **Descrição/família**: planilha de catálogo importada (aba Mais) > tabela interna `catalogo-ab.js` > família pelo prefixo.
+  O site da Rockwell bloqueia consulta automática, por isso não há busca online. Link "Ver na Rockwell" para conferir.
+
 ## Arquitetura
 - `public/` — app estático (HTML/CSS/JS puro, sem build)
-  - `app.js` telas e fluxo · `db.js` banco local · `codes.js` interpreta o código lido (catálogo, série, GS1)
+  - `app.js` telas e fluxo · `db.js` banco local · `codes.js` interpreta o código lido (CAT, série, GTIN, GS1) e o texto do OCR
+  - `catalogo-ab.js` tabela interna Allen-Bradley · `ocr.js` leitura do CAT impresso (Tesseract.js em `vendor/tesseract`)
   - `vendor/html5-qrcode.min.js` leitor de códigos (local, funciona offline)
   - `sw.js` + `manifest.webmanifest` para instalar e rodar offline
 - `server.js` — servidor local HTTPS (8443) e HTTP (8080) só para testes

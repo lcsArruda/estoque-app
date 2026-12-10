@@ -1,6 +1,6 @@
 // Service worker: guarda os arquivos do app para funcionar sem internet.
-const CACHE = 'estoque-v2';
-const FILES = ['./', './index.html', './styles.css', './db.js', './codes.js', './app.js',
+const CACHE = 'estoque-v3';
+const FILES = ['./', './index.html', './styles.css', './db.js', './codes.js', './app.js', './catalogo-ab.js', './ocr.js',
   './vendor/html5-qrcode.min.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

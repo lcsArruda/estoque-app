@@ -71,3 +71,10 @@ textarea { min-height: 70px; resize: vertical; }
 #toast.show { opacity: 1; }
 #toast.err { background: var(--primary); }
 .empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+
+/* OCR */
+.ocr-box { position: relative; border-radius: var(--radius); overflow: hidden; background: #000; }
+.ocr-box video { width: 100%; display: block; }
+.ocr-frame { position: absolute; left: 5%; top: 30%; width: 90%; height: 40%; border: 3px solid #ffd400; border-radius: 8px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--primary); color: var(--primary); background: #fff; border-radius: 99px; padding: 8px 14px; font-weight: 700; font-family: ui-monospace, Consolas, monospace; cursor: pointer; }

@@ -11,6 +11,8 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "html5-qrcode": "^2.3.8"
+    "@tesseract.js-data/eng": "^1.0.0",
+    "html5-qrcode": "^2.3.8",
+    "tesseract.js": "^5.1.1"
   }
 }

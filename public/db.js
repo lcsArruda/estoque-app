@@ -1,5 +1,6 @@
 // Banco local (IndexedDB) no próprio celular.
-// produtos:      { id, catalogo, descricao, fabricante, localizacao, codigos[], estoqueMin, criadoEm, atualizadoEm }
+// produtos:      { id, catalogo, descricao, familia, fabricante, localizacao, codigos[] (códigos lidos + GTIN), estoqueMin, criadoEm, atualizadoEm }
+// catalogo:      { cat, descricao, familia, fabricante, gtins[] } — planilha de catálogo importada (consulta para auto-preencher)
 // movimentacoes: { id, produtoId, tipo: 'E' | 'S' | 'A', qtd, saldoApos, data, obs, codigoLido }
 //   E = entrada, S = saída, A = ajuste de inventário (qtd = novo saldo - saldo anterior, pode ser negativo)
 // O saldo é guardado em produtos.saldo e atualizado na MESMA transação da movimentação.
@@ -8,15 +9,21 @@ const DB = (() => {
   function open() {
     if (dbp) return dbp;
     dbp = new Promise((resolve, reject) => {
-      const req = indexedDB.open('estoque', 1);
-      req.onupgradeneeded = () => {
+      const req = indexedDB.open('estoque', 2);
+      req.onupgradeneeded = e => {
         const db = req.result;
+        if (e.oldVersion < 1) {
         const p = db.createObjectStore('produtos', { keyPath: 'id', autoIncrement: true });
         p.createIndex('catalogo', 'catalogoNorm', { unique: true });
         p.createIndex('codigos', 'codigos', { multiEntry: true });
         const m = db.createObjectStore('movimentacoes', { keyPath: 'id', autoIncrement: true });
         m.createIndex('produtoId', 'produtoId');
         m.createIndex('data', 'data');
+        }
+        if (e.oldVersion < 2) {
+          const c = db.createObjectStore('catalogo', { keyPath: 'cat' });
+          c.createIndex('gtins', 'gtins', { multiEntry: true });
+        }
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -35,6 +42,37 @@ const DB = (() => {
     async listProdutos() { return reqP((await store('produtos')).getAll()); },
     async findByCodigo(code) { return reqP((await store('produtos')).index('codigos').get(code)); },
     async findByCatalogo(cat) { return reqP((await store('produtos')).index('catalogo').get(norm(cat))); },
+    // Busca pelo GTIN em qualquer variante (item / caixa, UPC-12 / EAN-13 / GTIN-14)
+    async findByGtin(g) {
+      for (const v of Codes.variantesGtin(g)) { const p = await this.findByCodigo(v); if (p) return p; }
+      return null;
+    },
+    async vincularCodigo(id, code) {
+      const s = await store('produtos', 'readwrite');
+      const p = await reqP(s.get(id));
+      if (!p || !code || (p.codigos || []).includes(code)) return p;
+      p.codigos = [...(p.codigos || []), code];
+      await reqP(s.put(p));
+      return p;
+    },
+
+    // ---- Catálogo importado ----
+    async catalogoPorCat(cat) { return reqP((await store('catalogo')).get(norm(cat))); },
+    async catalogoPorGtin(g) {
+      const idx = (await store('catalogo')).index('gtins');
+      for (const v of Codes.variantesGtin(g)) { const r = await reqP(idx.get(v)); if (r) return r; }
+      return null;
+    },
+    async catalogoContar() { return reqP((await store('catalogo')).count()); },
+    async catalogoImportar(itens, substituir) {
+      const db = await open();
+      const tx = db.transaction('catalogo', 'readwrite');
+      const s = tx.objectStore('catalogo');
+      if (substituir) s.clear();
+      for (const it of itens) s.put(it);
+      await done(tx);
+    },
+    async catalogoLimpar() { const s = await store('catalogo', 'readwrite'); await reqP(s.clear()); },
 
     async salvarProduto(p) {
       p.catalogo = norm(p.catalogo);
@@ -91,12 +129,13 @@ const DB = (() => {
     },
 
     async exportarTudo() {
-      return { app: 'estoque', versao: 1, exportadoEm: new Date().toISOString(), produtos: await this.listProdutos(), movimentacoes: await this.listMovimentacoes() };
+      return { app: 'estoque', versao: 1, exportadoEm: new Date().toISOString(), produtos: await this.listProdutos(), movimentacoes: await this.listMovimentacoes(), catalogo: await reqP((await store('catalogo')).getAll()) };
     },
     async importarTudo(data) {
       if (!data || data.app !== 'estoque' || !Array.isArray(data.produtos) || !Array.isArray(data.movimentacoes)) throw new Error('Arquivo de backup inválido.');
       const db = await open();
-      const tx = db.transaction(['produtos', 'movimentacoes'], 'readwrite');
+      const tx = db.transaction(['produtos', 'movimentacoes', 'catalogo'], 'readwrite');
+      if (Array.isArray(data.catalogo)) { tx.objectStore('catalogo').clear(); for (const c of data.catalogo) tx.objectStore('catalogo').put(c); }
       tx.objectStore('produtos').clear();
       tx.objectStore('movimentacoes').clear();
       for (const p of data.produtos) tx.objectStore('produtos').put(p);
